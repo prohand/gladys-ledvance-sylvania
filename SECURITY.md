@@ -19,6 +19,10 @@ Include, when you can:
 - what an attacker can do, and the steps to reproduce it;
 - the log lines that help (remove tokens, passwords and addresses first).
 
+Never share the Access ID and Access Secret of your cloud project: they give
+control of the lights linked to it. If they leaked, reset the secret on the
+Tuya IoT platform.
+
 The fix ships as a new version of the integration, and the advisory is published
 once users can update.
 

@@ -3,177 +3,536 @@
   "type": "device",
   "name": "LEDVANCE / SYLVANIA",
   "description": {
-    "en": "Éclairage LEDVANCE",
-    "fr": "Intégration LEDVANCE / SYLVANIA pour Gladys Assistant.",
-    "de": "LEDVANCE / SYLVANIA-Integration für Gladys Assistant.",
-    "es": "Integración de LEDVANCE / SYLVANIA para Gladys Assistant."
+    "en": "Control your LEDVANCE / SYLVANIA SMART+ WiFi lights and plugs from Gladys.",
+    "fr": "Pilotez vos lampes et prises LEDVANCE / SYLVANIA SMART+ WiFi depuis Gladys.",
+    "de": "Steuern Sie Ihre LEDVANCE / SYLVANIA SMART+ WiFi-Leuchten und -Steckdosen mit Gladys.",
+    "es": "Controle sus luces y enchufes LEDVANCE / SYLVANIA SMART+ WiFi desde Gladys."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-ledvance-sylvania:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-ledvance-sylvania/main/cover.png",
   "categories": ["lighting"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Connect your LEDVANCE account",
+        "fr": "Connecter votre compte LEDVANCE",
+        "de": "LEDVANCE-Konto verbinden",
+        "es": "Conectar su cuenta LEDVANCE"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "SMART+ WiFi devices run on the Tuya cloud. On platform.tuya.com, create a cloud project (Smart Home), link the LEDVANCE, SYLVANIA or Smart Life app account holding your lights (Devices > Link App Account), then copy the Access ID and Access Secret of the project here. The documentation details each step.",
+        "fr": "Les appareils SMART+ WiFi fonctionnent avec le cloud Tuya. Sur platform.tuya.com, créez un projet cloud (Smart Home), liez le compte de l'application LEDVANCE, SYLVANIA ou Smart Life qui contient vos lampes (Devices > Link App Account), puis copiez ici l'Access ID et l'Access Secret du projet. La documentation détaille chaque étape.",
+        "de": "SMART+ WiFi-Geräte laufen über die Tuya-Cloud. Erstellen Sie auf platform.tuya.com ein Cloud-Projekt (Smart Home), verknüpfen Sie das Konto der LEDVANCE-, SYLVANIA- oder Smart-Life-App mit Ihren Leuchten (Devices > Link App Account) und kopieren Sie dann Access ID und Access Secret des Projekts hierher. Die Dokumentation beschreibt jeden Schritt.",
+        "es": "Los dispositivos SMART+ WiFi funcionan con la nube de Tuya. En platform.tuya.com, cree un proyecto en la nube (Smart Home), vincule la cuenta de la app LEDVANCE, SYLVANIA o Smart Life que contiene sus luces (Devices > Link App Account) y copie aquí el Access ID y el Access Secret del proyecto. La documentación detalla cada paso."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://platform.tuya.com/",
+          "label": {
+            "en": "Tuya IoT platform",
+            "fr": "Plateforme Tuya IoT",
+            "de": "Tuya-IoT-Plattform",
+            "es": "Plataforma Tuya IoT"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "access_id",
+      "type": "string",
+      "label": {
+        "en": "Access ID",
+        "fr": "Access ID",
+        "de": "Access ID",
+        "es": "Access ID"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Access ID (Client ID) of the cloud project.",
+        "fr": "Access ID (Client ID) du projet cloud.",
+        "de": "Access ID (Client ID) des Cloud-Projekts.",
+        "es": "Access ID (Client ID) del proyecto en la nube."
+      },
+      "placeholder": {
+        "en": "e.g. 7hm4xq9abc12defg34hi",
+        "fr": "ex. 7hm4xq9abc12defg34hi",
+        "de": "z. B. 7hm4xq9abc12defg34hi",
+        "es": "p. ej. 7hm4xq9abc12defg34hi"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "access_secret",
+      "type": "secret",
+      "label": {
+        "en": "Access Secret",
+        "fr": "Access Secret",
+        "de": "Access Secret",
+        "es": "Access Secret"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Access Secret (Client Secret) of the cloud project.",
+        "fr": "Access Secret (Client Secret) du projet cloud.",
+        "de": "Access Secret (Client Secret) des Cloud-Projekts.",
+        "es": "Access Secret (Client Secret) del proyecto en la nube."
+      },
+      "required": true
     },
     {
-      "key": "unit",
+      "key": "region",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
+      "label": {
+        "en": "Data center",
+        "fr": "Centre de données",
+        "de": "Rechenzentrum",
+        "es": "Centro de datos"
+      },
+      "description": {
+        "en": "Data center of the cloud project, shown on its overview page.",
+        "fr": "Centre de données du projet cloud, affiché sur sa page de présentation.",
+        "de": "Rechenzentrum des Cloud-Projekts, auf seiner Übersichtsseite angezeigt.",
+        "es": "Centro de datos del proyecto en la nube, visible en su página de resumen."
+      },
+      "required": true,
+      "default": "eu",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "eu",
+          "label": {
+            "en": "Central Europe",
+            "fr": "Europe centrale",
+            "de": "Mitteleuropa",
+            "es": "Europa central"
+          }
+        },
+        {
+          "value": "weu",
+          "label": {
+            "en": "Western Europe",
+            "fr": "Europe de l'Ouest",
+            "de": "Westeuropa",
+            "es": "Europa occidental"
+          }
+        },
+        {
+          "value": "us",
+          "label": {
+            "en": "Western America",
+            "fr": "Amérique de l'Ouest",
+            "de": "Westamerika",
+            "es": "América occidental"
+          }
+        },
+        {
+          "value": "eus",
+          "label": {
+            "en": "Eastern America",
+            "fr": "Amérique de l'Est",
+            "de": "Ostamerika",
+            "es": "América oriental"
+          }
+        },
+        {
+          "value": "cn",
+          "label": {
+            "en": "China",
+            "fr": "Chine",
+            "de": "China",
+            "es": "China"
+          }
+        },
+        {
+          "value": "in",
+          "label": {
+            "en": "India",
+            "fr": "Inde",
+            "de": "Indien",
+            "es": "India"
+          }
+        }
       ]
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the state of the devices is read from the cloud, in seconds. Each read counts in the monthly call quota of the cloud project.",
+        "fr": "Fréquence de lecture de l'état des appareils dans le cloud, en secondes. Chaque lecture compte dans le quota mensuel d'appels du projet cloud.",
+        "de": "Wie oft der Gerätestatus aus der Cloud gelesen wird, in Sekunden. Jeder Abruf zählt zum monatlichen Aufrufkontingent des Cloud-Projekts.",
+        "es": "Frecuencia de lectura del estado de los dispositivos en la nube, en segundos. Cada lectura cuenta en la cuota mensual de llamadas del proyecto."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
+      "default": 120,
+      "min": 30,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "device_connection_changed",
+      "label": {
+        "en": "LEDVANCE device online or offline",
+        "fr": "Appareil LEDVANCE en ligne ou hors ligne",
+        "de": "LEDVANCE-Gerät online oder offline",
+        "es": "Dispositivo LEDVANCE en línea o sin conexión"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A light or a plug lost its connection to the cloud, or got it back (power cut, Wi-Fi down...).",
+        "fr": "Une lampe ou une prise a perdu sa connexion au cloud, ou l'a retrouvée (coupure de courant, Wi-Fi en panne...).",
+        "de": "Eine Leuchte oder Steckdose hat die Verbindung zur Cloud verloren oder wiedererlangt (Stromausfall, WLAN-Störung...).",
+        "es": "Una luz o un enchufe perdió su conexión con la nube, o la recuperó (corte de luz, Wi-Fi caído...)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Device",
+            "fr": "Appareil",
+            "de": "Gerät",
+            "es": "Dispositivo"
+          }
         },
         {
-          "key": "target",
+          "key": "status",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New status",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Sin conexión"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Back online",
+                "fr": "De nouveau en ligne",
+                "de": "Wieder online",
+                "es": "De nuevo en línea"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "device_name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "New status",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "new_device_found",
+      "label": {
+        "en": "New LEDVANCE device found",
+        "fr": "Nouvel appareil LEDVANCE trouvé",
+        "de": "Neues LEDVANCE-Gerät gefunden",
+        "es": "Nuevo dispositivo LEDVANCE encontrado"
+      },
+      "description": {
+        "en": "A device was added to the linked app account: it is ready to be added in Gladys.",
+        "fr": "Un appareil a été ajouté au compte de l'application lié : il est prêt à être ajouté dans Gladys.",
+        "de": "Dem verknüpften App-Konto wurde ein Gerät hinzugefügt: Es kann in Gladys hinzugefügt werden.",
+        "es": "Se añadió un dispositivo a la cuenta de la app vinculada: está listo para añadirse en Gladys."
+      },
+      "fields": [
+        {
+          "key": "device_type",
+          "type": "multi_select",
+          "label": {
+            "en": "Device type",
+            "fr": "Type d'appareil",
+            "de": "Gerätetyp",
+            "es": "Tipo de dispositivo"
+          },
+          "options": [
+            {
+              "value": "light",
+              "label": {
+                "en": "Light",
+                "fr": "Lampe",
+                "de": "Leuchte",
+                "es": "Luz"
+              }
+            },
+            {
+              "value": "plug",
+              "label": {
+                "en": "Plug or switch",
+                "fr": "Prise ou interrupteur",
+                "de": "Steckdose oder Schalter",
+                "es": "Enchufe o interruptor"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        },
+        {
+          "key": "device_type",
+          "type": "string",
+          "label": {
+            "en": "Device type",
+            "fr": "Type d'appareil",
+            "de": "Gerätetyp",
+            "es": "Tipo de dispositivo"
+          }
+        },
+        {
+          "key": "online",
+          "type": "boolean",
+          "label": {
+            "en": "Online",
+            "fr": "En ligne",
+            "de": "Online",
+            "es": "En línea"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_devices",
+      "label": {
+        "en": "Refresh LEDVANCE devices",
+        "fr": "Rafraîchir les appareils LEDVANCE",
+        "de": "LEDVANCE-Geräte aktualisieren",
+        "es": "Actualizar dispositivos LEDVANCE"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the state of every device from the cloud now, and count them.",
+        "fr": "Lit tout de suite l'état de chaque appareil dans le cloud, et les compte.",
+        "de": "Liest jetzt den Status aller Geräte aus der Cloud und zählt sie.",
+        "es": "Lee ahora el estado de cada dispositivo en la nube y los cuenta."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "online_count",
+          "type": "number",
+          "label": {
+            "en": "Devices online",
+            "fr": "Appareils en ligne",
+            "de": "Geräte online",
+            "es": "Dispositivos en línea"
+          }
+        },
+        {
+          "key": "offline_count",
+          "type": "number",
+          "label": {
+            "en": "Devices offline",
+            "fr": "Appareils hors ligne",
+            "de": "Geräte offline",
+            "es": "Dispositivos sin conexión"
+          }
+        },
+        {
+          "key": "lights_on",
+          "type": "number",
+          "label": {
+            "en": "Lights on",
+            "fr": "Lampes allumées",
+            "de": "Leuchten an",
+            "es": "Luces encendidas"
+          }
+        }
+      ]
+    },
+    {
+      "key": "turn_off_all",
+      "label": {
+        "en": "Turn off all LEDVANCE lights",
+        "fr": "Éteindre toutes les lampes LEDVANCE",
+        "de": "Alle LEDVANCE-Leuchten ausschalten",
+        "es": "Apagar todas las luces LEDVANCE"
+      },
+      "description": {
+        "en": "Switch off every light that is on, and the plugs too if you want.",
+        "fr": "Éteint chaque lampe allumée, et les prises aussi si vous le souhaitez.",
+        "de": "Schaltet jede eingeschaltete Leuchte aus, auf Wunsch auch die Steckdosen.",
+        "es": "Apaga cada luz encendida, y también los enchufes si lo desea."
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "scope",
+          "type": "select",
+          "label": {
+            "en": "What to turn off",
+            "fr": "Ce qu'il faut éteindre",
+            "de": "Was ausschalten",
+            "es": "Qué apagar"
+          },
+          "default": "lights",
+          "options": [
+            {
+              "value": "lights",
+              "label": {
+                "en": "Lights only",
+                "fr": "Lampes seulement",
+                "de": "Nur Leuchten",
+                "es": "Solo luces"
+              }
+            },
+            {
+              "value": "all",
+              "label": {
+                "en": "Lights and plugs",
+                "fr": "Lampes et prises",
+                "de": "Leuchten und Steckdosen",
+                "es": "Luces y enchufes"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "switched_off",
+          "type": "number",
+          "label": {
+            "en": "Devices switched off",
+            "fr": "Appareils éteints",
+            "de": "Ausgeschaltete Geräte",
+            "es": "Dispositivos apagados"
+          }
+        }
+      ]
+    },
+    {
+      "key": "flash_light",
+      "label": {
+        "en": "Flash a LEDVANCE light",
+        "fr": "Faire clignoter une lampe LEDVANCE",
+        "de": "LEDVANCE-Leuchte blinken lassen",
+        "es": "Hacer parpadear una luz LEDVANCE"
+      },
+      "description": {
+        "en": "Blink a light a few times as a visual alert, then restore its state.",
+        "fr": "Fait clignoter une lampe quelques fois comme alerte visuelle, puis rétablit son état.",
+        "de": "Lässt eine Leuchte als visuellen Hinweis einige Male blinken und stellt dann ihren Zustand wieder her.",
+        "es": "Hace parpadear una luz unas veces como alerta visual y luego restaura su estado."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Light",
+            "fr": "Lampe",
+            "de": "Leuchte",
+            "es": "Luz"
+          },
           "required": true
+        },
+        {
+          "key": "times",
+          "type": "number",
+          "label": {
+            "en": "Number of flashes",
+            "fr": "Nombre de clignotements",
+            "de": "Anzahl der Blinkvorgänge",
+            "es": "Número de parpadeos"
+          },
+          "default": 3,
+          "min": 1,
+          "max": 5
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "flashes",
+          "type": "number",
+          "label": {
+            "en": "Flashes done",
+            "fr": "Clignotements effectués",
+            "de": "Ausgeführte Blinkvorgänge",
+            "es": "Parpadeos realizados"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "ledvance_overview",
+      "label": {
+        "en": "LEDVANCE lights",
+        "fr": "Lampes LEDVANCE",
+        "de": "LEDVANCE-Leuchten",
+        "es": "Luces LEDVANCE"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Lights on, devices online, the state of each device, and an all-off shortcut.",
+        "fr": "Lampes allumées, appareils en ligne, état de chaque appareil et raccourci tout éteindre.",
+        "de": "Eingeschaltete Leuchten, Geräte online, Status jedes Geräts und eine Alles-aus-Taste.",
+        "es": "Luces encendidas, dispositivos en línea, estado de cada uno y un atajo para apagar todo."
+      },
+      "icon": "sun",
+      "action_timeout_seconds": 60
     }
   ]
 }

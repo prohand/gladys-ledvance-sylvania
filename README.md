@@ -1,12 +1,12 @@
 # LEDVANCE / SYLVANIA
 
-Éclairage LEDVANCE
+Control your LEDVANCE / SYLVANIA SMART+ WiFi lights, LED strips, plugs and switches from Gladys: on/off, brightness, color temperature, color, power metering, scene triggers and actions, and a dashboard widget.
 
-_Intégration LEDVANCE / SYLVANIA pour Gladys Assistant._
+_Pilotez vos lampes et prises LEDVANCE / SYLVANIA SMART+ WiFi depuis Gladys._
+
+The SMART+ WiFi range runs on the Tuya cloud: the integration uses the official Tuya Cloud API with the credentials of a cloud project linked to the user's app account (see the documentation). LEDVANCE Matter models are local and belong to the Matter integration built into Gladys.
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
-
-> Status: in development. Follow the progress in the [issues](https://github.com/prohand/gladys-ledvance-sylvania/issues).
 
 ## Install
 

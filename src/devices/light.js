@@ -1,112 +1,241 @@
 // -----------------------------------------------------------------------------
-// Device type: DIMMABLE LIGHT
-// Illustrates a device with SEVERAL controllable features: on/off + brightness.
-// A single onSetValue callback handles the whole device and routes per feature.
+// Device type: LIGHT (bulbs, LED strips, ceiling lights, spots, dimmers).
+//
+// LEDVANCE / SYLVANIA SMART+ WiFi lamps expose the standard lighting data
+// points of the cloud: `switch_led`, `work_mode` (white | colour | scene...),
+// `bright_value(_v2)`, `temp_value(_v2)` and `colour_data(_v2)`. A feature is
+// published only when the lamp has the matching data point: a plain dimmable
+// bulb gets on/off + brightness, a tunable white one the temperature too, an
+// RGBW one the color as well.
+//
+// In colour mode the brightness of the lamp is the `v` of its colour, not
+// `bright_value`: both directions follow the current `work_mode`.
 // -----------------------------------------------------------------------------
 
 import {
-  createLogger,
   DEVICE_FEATURE_CATEGORIES,
   DEVICE_FEATURE_TYPES,
   DEVICE_FEATURE_UNITS,
 } from '@gladysassistant/integration-sdk';
+import {
+  MAX_MIRED,
+  MIN_MIRED,
+  fromMired,
+  fromPercent,
+  hsvToRgbInt,
+  parseValues,
+  rgbIntToHsv,
+  toMired,
+  toPercent,
+} from './convert.js';
+import { firstCode, rangeOf } from './dataPoints.js';
 
-const DEVICE_TYPE = 'light';
+// Cloud product categories of the lighting range.
+const CATEGORIES = [
+  'dj', // light bulb
+  'dd', // LED strip
+  'xdd', // ceiling light
+  'fwd', // ambient light
+  'dc', // string lights
+  'sxd', // spotlight
+  'gyd', // light with motion sensor
+  'tyndj', // solar light
+  'tgq', // dimmer
+  'tgkg', // dimmer switch
+];
 
-const logger = createLogger({ name: DEVICE_TYPE });
+const SWITCH_CODES = ['switch_led', 'switch_led_1'];
+const BRIGHTNESS_CODES = ['bright_value_v2', 'bright_value', 'bright_value_1'];
+const TEMPERATURE_CODES = ['temp_value_v2', 'temp_value'];
+const COLOUR_CODES = ['colour_data_v2', 'colour_data'];
+const WORK_MODE_CODE = 'work_mode';
 
-// Unique id coming from the external platform (simulated here).
-const PLATFORM_DEVICE_ID = 'bulb-4d9e01';
+// Ranges used when the specifications are not available: the `_v2` codes use
+// the 0-1000 scale, the older ones 0-255.
+const isV2 = (code) => code.endsWith('_v2');
+const defaultBrightness = (code) => (isV2(code) ? { min: 10, max: 1000 } : { min: 25, max: 255 });
+const defaultTemperature = (code) => (isV2(code) ? { min: 0, max: 1000 } : { min: 0, max: 255 });
 
-const FEATURE = {
-  ON_OFF: 'on-off',
-  BRIGHTNESS: 'brightness',
-};
+function colourRanges(points, code) {
+  const values = points.get(code) ?? {};
+  const top = isV2(code) ? 1000 : 255;
+  const axis = (key, max) => rangeOf(values[key], { min: 0, max });
+  return { h: axis('h', 360), s: axis('s', top), v: axis('v', top) };
+}
 
-// In-memory reflection of the real device state.
-let isOn = false;
-let brightness = 50;
+/** Parse a colour data point (JSON string or object) → { h, s, v } or null. */
+export function parseColour(value) {
+  const colour = parseValues(value);
+  return ['h', 's', 'v'].every((key) => Number.isFinite(Number(colour[key])))
+    ? { h: Number(colour.h), s: Number(colour.s), v: Number(colour.v) }
+    : null;
+}
+
+const ratio = (value, { min, max }) => (max > min ? (value - min) / (max - min) : 0);
+const scale = (ratioValue, { min, max }) => Math.round(min + ratioValue * (max - min));
 
 export const light = {
-  key: DEVICE_TYPE,
+  key: 'light',
+  categories: CATEGORIES,
 
-  deviceExternalId(gladys) {
-    return gladys.externalIds(DEVICE_TYPE, PLATFORM_DEVICE_ID).device;
+  /** Fallback for an unknown category: a lamp has a `switch_led`. */
+  matches(points) {
+    return SWITCH_CODES.some((code) => points.has(code));
   },
 
-  buildDevice(gladys) {
-    const ids = gladys.externalIds(DEVICE_TYPE, PLATFORM_DEVICE_ID);
-    return {
-      name: 'Living room light',
-      external_id: ids.device,
-      features: [
-        {
-          name: 'On/Off',
-          external_id: ids.feature(FEATURE.ON_OFF),
-          category: DEVICE_FEATURE_CATEGORIES.LIGHT,
-          type: DEVICE_FEATURE_TYPES.LIGHT.BINARY,
-          min: 0,
-          max: 1,
-          read_only: false,
-          has_feedback: true,
-          keep_history: true,
-        },
-        {
-          name: 'Brightness',
-          external_id: ids.feature(FEATURE.BRIGHTNESS),
-          category: DEVICE_FEATURE_CATEGORIES.LIGHT,
-          type: DEVICE_FEATURE_TYPES.LIGHT.BRIGHTNESS,
-          unit: DEVICE_FEATURE_UNITS.PERCENT,
-          min: 0,
-          max: 100,
-          read_only: false,
-          has_feedback: true,
-          keep_history: true,
-        },
-      ],
-    };
-  },
+  /**
+   * Feature descriptors of one lamp, from its data points.
+   * @param {Map<string, object>} points code → declared values (see dataPoints.js)
+   */
+  features(points) {
+    const switchCode = firstCode(points, SWITCH_CODES);
+    const brightnessCode = firstCode(points, BRIGHTNESS_CODES);
+    const temperatureCode = firstCode(points, TEMPERATURE_CODES);
+    const colourCode = firstCode(points, COLOUR_CODES);
+    const hasWorkMode = points.has(WORK_MODE_CODE);
+    const colours = colourCode ? colourRanges(points, colourCode) : null;
+    const brightness = brightnessCode
+      ? rangeOf(points.get(brightnessCode), defaultBrightness(brightnessCode))
+      : null;
+    const temperature = temperatureCode
+      ? rangeOf(points.get(temperatureCode), defaultTemperature(temperatureCode))
+      : null;
 
-  // Used by the `identify` manifest action (see the dynamic device select in
-  // gladys-assistant-integration.json): make THIS physical device signal
-  // itself so the user can spot it among identical hardware.
-  async identify() {
-    logger.info('Identify: blinking the bulb');
-    // ------------------------------------------------------------------ //
-    // DO THE WORK: make the bulb blink without changing its final state.
-    // e.g. await zigbee.set(ieeeAddr, { effect: 'blink' });
-    // ------------------------------------------------------------------ //
-  },
+    const inColourMode = (status) =>
+      Boolean(colourCode) &&
+      (!brightnessCode || (hasWorkMode && status.get(WORK_MODE_CODE) === 'colour'));
+    // Switching the lamp on along with a brightness change, like a dimmer.
+    const switchOn = (status) =>
+      switchCode && status.get(switchCode) !== true ? [{ code: switchCode, value: true }] : [];
 
-  async onSetValue(gladys, { feature, value }) {
-    const ids = gladys.externalIds(DEVICE_TYPE, PLATFORM_DEVICE_ID);
-
-    if (feature.external_id === ids.feature(FEATURE.ON_OFF)) {
-      const on = value === 1;
-      logger.info(`Power: ${isOn ? 'ON' : 'OFF'} -> ${on ? 'ON' : 'OFF'}`);
-      // -------------------------------------------------------------- //
-      // DO THE WORK: turn the bulb on/off.
-      // e.g. await zigbee.set(ieeeAddr, { state: on ? 'ON' : 'OFF' });
-      // -------------------------------------------------------------- //
-      isOn = on;
-      await gladys.publishState(feature.external_id, on ? 1 : 0);
-      return;
+    const descriptors = [];
+    if (switchCode) {
+      descriptors.push({
+        key: 'binary',
+        code: switchCode,
+        name: 'On/Off',
+        category: DEVICE_FEATURE_CATEGORIES.LIGHT,
+        type: DEVICE_FEATURE_TYPES.LIGHT.BINARY,
+        min: 0,
+        max: 1,
+        read_only: false,
+        has_feedback: true,
+        keep_history: true,
+        read: (status) => (status.has(switchCode) ? (status.get(switchCode) ? 1 : 0) : undefined),
+        write: (value) => [{ code: switchCode, value: Number(value) >= 1 }],
+      });
     }
 
-    if (feature.external_id === ids.feature(FEATURE.BRIGHTNESS)) {
-      const level = Math.max(0, Math.min(100, value));
-      logger.info(`Brightness: ${brightness}% -> ${level}%`);
-      // -------------------------------------------------------------- //
-      // DO THE WORK: set the brightness (often needs converting to the
-      // hardware scale, e.g. 0-254 for Zigbee).
-      // e.g. await zigbee.set(ieeeAddr, { brightness: Math.round(level / 100 * 254) });
-      // -------------------------------------------------------------- //
-      brightness = level;
-      isOn = level > 0;
-      await gladys.publishState(feature.external_id, level);
-      return;
+    if (brightnessCode || colourCode) {
+      descriptors.push({
+        key: 'brightness',
+        code: brightnessCode ?? colourCode,
+        name: 'Brightness',
+        category: DEVICE_FEATURE_CATEGORIES.LIGHT,
+        type: DEVICE_FEATURE_TYPES.LIGHT.BRIGHTNESS,
+        unit: DEVICE_FEATURE_UNITS.PERCENT,
+        min: 0,
+        max: 100,
+        read_only: false,
+        has_feedback: true,
+        keep_history: true,
+        read: (status) => {
+          if (inColourMode(status)) {
+            const colour = parseColour(status.get(colourCode));
+            return colour ? toPercent(colour.v, colours.v) : undefined;
+          }
+          return status.has(brightnessCode)
+            ? toPercent(status.get(brightnessCode), brightness)
+            : undefined;
+        },
+        write: (value, status) => {
+          const percent = Number(value);
+          if (percent <= 0) {
+            return switchCode ? [{ code: switchCode, value: false }] : [];
+          }
+          if (inColourMode(status)) {
+            const colour = parseColour(status.get(colourCode)) ?? {
+              h: colours.h.min,
+              s: colours.s.min,
+            };
+            const v = fromPercent(percent, colours.v);
+            return [
+              ...switchOn(status),
+              { code: colourCode, value: JSON.stringify({ h: colour.h, s: colour.s, v }) },
+            ];
+          }
+          return [
+            ...switchOn(status),
+            { code: brightnessCode, value: fromPercent(percent, brightness) },
+          ];
+        },
+      });
     }
 
-    logger.warn(`Unknown feature: ${feature.external_id}`);
+    if (temperatureCode) {
+      descriptors.push({
+        key: 'temperature',
+        code: temperatureCode,
+        name: 'Color temperature',
+        category: DEVICE_FEATURE_CATEGORIES.LIGHT,
+        type: DEVICE_FEATURE_TYPES.LIGHT.TEMPERATURE,
+        min: MIN_MIRED,
+        max: MAX_MIRED,
+        read_only: false,
+        has_feedback: true,
+        keep_history: false,
+        read: (status) =>
+          status.has(temperatureCode)
+            ? toMired(status.get(temperatureCode), temperature)
+            : undefined,
+        write: (value) => [
+          ...(hasWorkMode ? [{ code: WORK_MODE_CODE, value: 'white' }] : []),
+          { code: temperatureCode, value: fromMired(Number(value), temperature) },
+        ],
+      });
+    }
+
+    if (colourCode) {
+      descriptors.push({
+        key: 'color',
+        code: colourCode,
+        name: 'Color',
+        category: DEVICE_FEATURE_CATEGORIES.LIGHT,
+        type: DEVICE_FEATURE_TYPES.LIGHT.COLOR,
+        min: 0,
+        max: 0xffffff,
+        read_only: false,
+        has_feedback: true,
+        keep_history: false,
+        // The color alone, at full value: the brightness is its own feature.
+        read: (status) => {
+          const colour = parseColour(status.get(colourCode));
+          return colour
+            ? hsvToRgbInt(colour.h, Math.min(1, Math.max(0, ratio(colour.s, colours.s))), 1)
+            : undefined;
+        },
+        write: (value, status) => {
+          const { h, s } = rgbIntToHsv(Number(value));
+          const current = parseColour(status.get(colourCode));
+          // Keep the current colour brightness; a lamp leaving white mode
+          // takes the brightness it had in white.
+          let v = colours.v.max;
+          if (current && current.v > colours.v.min) {
+            v = current.v;
+          } else if (brightnessCode && status.has(brightnessCode)) {
+            v = fromPercent(toPercent(status.get(brightnessCode), brightness), colours.v);
+          }
+          return [
+            ...(hasWorkMode ? [{ code: WORK_MODE_CODE, value: 'colour' }] : []),
+            {
+              code: colourCode,
+              value: JSON.stringify({ h: scale(h / 360, colours.h), s: scale(s, colours.s), v }),
+            },
+          ];
+        },
+      });
+    }
+
+    return descriptors;
   },
 };
