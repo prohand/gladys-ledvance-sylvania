@@ -59,13 +59,19 @@ export function registerHandlers(gladys, options = {}) {
     }
   });
 
-  gladys.on('connected', async () => {
-    service.configure(normalizeConfig(await gladys.getConfig()));
+  // Nobody awaits this listener: an error escaping it would stop the container.
+  // When Gladys refuses the read, the SDK still holds the configuration it read
+  // just before emitting 'connected'.
+  const onConnected = async () => {
+    service.configure(normalizeConfig(await gladys.getConfig().catch(() => gladys.config)));
     // The nudges and states sent while disconnected were dropped: publish
     // everything again on every (re)connection.
     service.forgetPublished();
     await service.start();
-  });
+  };
+  gladys.on('connected', () =>
+    onConnected().catch((err) => logger.error(`Start failed: ${err.message}`)),
+  );
 
   gladys.on('disconnected', () => service.stop());
 
